@@ -28,6 +28,19 @@ def current_week_key(d_iso=None):
     return f"{iso_year:04d}-W{iso_week:02d}"
 
 
+def calc_streak(completed_dates, ref_date_str):
+    date_set = set(completed_dates or [])
+    try:
+        cur = datetime.date.fromisoformat(ref_date_str)
+    except ValueError:
+        cur = datetime.date.today()
+    streak = 0
+    while cur.isoformat() in date_set:
+        streak += 1
+        cur -= datetime.timedelta(days=1)
+    return streak
+
+
 def default_data():
     t_str = today_str()
     ym = current_ym()
@@ -40,16 +53,16 @@ def default_data():
         ],
         "todos": {
             "daily": [
-                {"id": "td1", "text": "Finish 2 chapters revision", "emoji": "📖", "done": False, "period_key": t_str},
-                {"id": "td2", "text": "Push code updates to GitHub", "emoji": "🚀", "done": True, "period_key": t_str},
+                {"id": "td1", "text": "Finish 2 chapters revision", "emoji": "📖", "priority": "High", "done": False, "period_key": t_str},
+                {"id": "td2", "text": "Push code updates to GitHub", "emoji": "🚀", "priority": "Medium", "done": True, "period_key": t_str},
             ],
             "weekly": [
-                {"id": "tw1", "text": "Complete full weekly mock test", "emoji": "🎯", "done": False, "period_key": wk},
-                {"id": "tw2", "text": "Clean & organize project folders", "emoji": "🗂️", "done": False, "period_key": wk},
+                {"id": "tw1", "text": "Complete full weekly mock test", "emoji": "🎯", "priority": "High", "done": False, "period_key": wk},
+                {"id": "tw2", "text": "Clean & organize project folders", "emoji": "🗂️", "priority": "Low", "done": False, "period_key": wk},
             ],
             "monthly": [
-                {"id": "tm1", "text": "Maintain 85%+ habit consistency", "emoji": "🔥", "done": False, "period_key": ym},
-                {"id": "tm2", "text": "Ship 2 complete build projects", "emoji": "⚡", "done": False, "period_key": ym},
+                {"id": "tm1", "text": "Maintain 85%+ habit consistency", "emoji": "🔥", "priority": "High", "done": False, "period_key": ym},
+                {"id": "tm2", "text": "Ship 2 complete build projects", "emoji": "⚡", "priority": "Medium", "done": False, "period_key": ym},
             ],
         },
         "timetables": [
@@ -80,6 +93,9 @@ def load_data():
         for k in ("daily", "weekly", "monthly"):
             if k not in data["todos"] or not isinstance(data["todos"][k], list):
                 data["todos"][k] = []
+            for item in data["todos"][k]:
+                if "priority" not in item:
+                    item["priority"] = "Medium"
         if "timetables" not in data or not isinstance(data["timetables"], list):
             data["timetables"] = []
         return data
@@ -163,6 +179,7 @@ def compute_todo_stats(todos_dict):
     all_done = sum(result[s]["done"] for s in ("daily", "weekly", "monthly"))
     result["overall_pct"] = round((all_done / all_total) * 100) if all_total > 0 else 0
     result["overall_done"] = all_done
+    result["overall_pending"] = all_total - all_done
     result["overall_total"] = all_total
     return result
 
@@ -186,6 +203,12 @@ def tracker():
     if not selected_date.startswith(ym):
         selected_date = auto_today if auto_today.startswith(ym) else f"{ym}-01"
 
+    enriched_habits = []
+    for h in data["habits"]:
+        item = dict(h)
+        item["streak"] = calc_streak(h.get("completed_dates", []), selected_date)
+        enriched_habits.append(item)
+
     stats = compute_habit_stats(data["habits"], ym, selected_date)
     return render_template(
         "tracker.html",
@@ -194,7 +217,7 @@ def tracker():
         auto_today=auto_today,
         current_month=ym,
         selected_date=selected_date,
-        habits=data["habits"],
+        habits=enriched_habits,
         stats=stats,
     )
 
@@ -291,6 +314,9 @@ def api_add_todo():
     scope = (body.get("scope") or "daily").strip().lower()
     text = (body.get("text") or "").strip()
     emoji = (body.get("emoji") or "✅").strip() or "✅"
+    priority = (body.get("priority") or "Medium").strip()
+    if priority not in ("High", "Medium", "Low"):
+        priority = "Medium"
     if scope not in ("daily", "weekly", "monthly"):
         return jsonify({"ok": False, "error": "Invalid scope"}), 400
     if not text:
@@ -308,6 +334,7 @@ def api_add_todo():
         "id": f"t_{scope}_{int(datetime.datetime.now().timestamp() * 1000)}",
         "text": text,
         "emoji": emoji,
+        "priority": priority,
         "done": False,
         "period_key": period_key,
     }
@@ -348,6 +375,19 @@ def api_delete_todo():
     if len(data["todos"][scope]) == before:
         return jsonify({"ok": False, "error": "Todo not found"}), 404
 
+    save_data(data)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/todo/clear-done", methods=["POST"])
+def api_clear_done_todos():
+    body = request.get_json(silent=True) or {}
+    scope = (body.get("scope") or "").strip().lower()
+    if scope not in ("daily", "weekly", "monthly"):
+        return jsonify({"ok": False, "error": "Invalid scope"}), 400
+
+    data = load_data()
+    data["todos"][scope] = [x for x in data["todos"][scope] if not x.get("done")]
     save_data(data)
     return jsonify({"ok": True})
 
