@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card-3d" style="margin-bottom: 16px;">
+    <h1 style="font-size:1.45rem; margin-bottom:10px;">HABIT TRACKER — TIME TABLE</h1>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <input type="text" id="newTtTitle" placeholder="Create timetable title (e.g. Exam Prep, Weekday)..." style="flex:1; min-width:200px;" />
+      <button class="btn" onclick="createTimetable()">+ Create Timetable</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    {% for tt in timetables %}
+    <div class="card-3d">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+        <h2 style="font-size:1.1rem; color:#22d3ee;">{{ tt.title }}</h2>
+        <button class="btn btn-danger" onclick="deleteTimetable('{{ tt.id }}')">Remove Table</button>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="text" id="time_{{ tt.id }}" placeholder="Time (e.g. 08:00 - 09:30)" style="width:145px;" />
+        <input type="text" id="subj_{{ tt.id }}" placeholder="Subject / Block" style="flex:1; min-width:130px;" />
+        <input type="text" id="note_{{ tt.id }}" placeholder="Note" style="flex:1; min-width:110px;" />
+        <button class="btn" onclick="addSlot('{{ tt.id }}')">Add</button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        {% for slot in tt.slots %}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">
+              {{ slot.subject }} <span style="color:#c4b5fd; font-weight:500;">({{ slot.time }})</span>
+            </div>
+            {% if slot.note %}
+            <div style="color:var(--muted); font-size:0.82rem;">{{ slot.note }}</div>
+            {% endif %}
+          </div>
+          <button class="btn btn-danger" onclick="deleteSlot('{{ tt.id }}', '{{ slot.id }}')">Remove</button>
+        </div>
+        {% else %}
+        <p style="color:var(--muted); font-size:0.88rem;">No slots yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card-3d">
+      <p style="color:var(--muted);">No timetables yet. Add one above.</p>
+    </div>
+    {% endfor %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function createTimetable() {
+    const title = document.getElementById("newTtTitle").value.trim() || "Custom Timetable";
+    const res = await fetch("/api/timetable/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title })
+    });
+    if (res.ok) location.reload();
+  }
+
+  async function deleteTimetable(id) {
+    const res = await fetch("/api/timetable/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id })
+    });
+    if (res.ok) location.reload();
+  }
+
+  async function addSlot(timetableId) {
+    const timeVal = document.getElementById("time_" + timetableId).value.trim();
+    const subject = document.getElementById("subj_" + timetableId).value.trim();
+    const note = document.getElementById("note_" + timetableId).value.trim();
+    if (!timeVal || !subject) return;
+
+    const res = await fetch("/api/timetable/slot/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timetable_id: timetableId, time: timeVal, subject, note })
+    });
+    if (res.ok) location.reload();
+  }
+
+  async function deleteSlot(timetableId, slotId) {
+    const res = await fetch("/api/timetable/slot/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timetable_id: timetableId, slot_id: slotId })
+    });
+    if (res.ok) location.reload();
+  }
+</script>
+{% endblock %}
