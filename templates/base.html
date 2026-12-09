@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title or "HABIT TRACKER" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(15, 22, 41, 0.74);
+      --border: rgba(148, 163, 184, 0.18);
+      --violet: #8b5cf6;
+      --cyan: #06b6d4;
+      --pink: #ec4899;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Space Grotesk', sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.2), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 86px;
+    }
+
+    #three-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(18px);
+      background: rgba(5, 8, 17, 0.82);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.12rem;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #c4b5fd, #22d3ee, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      text-decoration: none;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: 0.2s ease;
+    }
+
+    .nav-btn.active, .nav-btn:hover {
+      color: var(--text);
+      background: rgba(139, 92, 246, 0.24);
+      border-color: rgba(196, 181, 253, 0.4);
+    }
+
+    .date-pill {
+      font-size: 0.8rem;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.32);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 14px;
+    }
+
+    .card-3d {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .card-3d:hover {
+      border-color: rgba(34, 211, 238, 0.42);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      body { padding-bottom: 28px; }
+    }
+
+    @media (min-width: 960px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    input, select {
+      background: rgba(7, 11, 23, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: white;
+      background: linear-gradient(135deg, var(--violet), var(--cyan));
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet), var(--cyan));
+      transition: width 0.25s ease;
+    }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(8, 12, 24, 0.95);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 8px;
+      gap: 6px;
+    }
+
+    @media (min-width: 768px) {
+      .bottom-dock { display: none; }
+    }
+
+    .dock-item {
+      text-align: center;
+      text-decoration: none;
+      color: var(--muted);
+      padding: 10px 6px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .dock-item.active {
+      background: rgba(139, 92, 246, 0.26);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="three-bg"></canvas>
+
+  <header class="topbar">
+    <div class="brand">✦ HABIT TRACKER</div>
+    <div class="nav-links">
+      <a href="/tracker" class="nav-btn {% if active_page == 'tracker' %}active{% endif %}">Tracker</a>
+      <a href="/todos" class="nav-btn {% if active_page == 'todos' %}active{% endif %}">To Do List</a>
+      <a href="/timetables" class="nav-btn {% if active_page == 'timetables' %}active{% endif %}">Time Table</a>
+    </div>
+    <div class="date-pill">Today: {{ auto_today }}</div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/tracker" class="dock-item {% if active_page == 'tracker' %}active{% endif %}">📊 Tracker</a>
+    <a href="/todos" class="dock-item {% if active_page == 'todos' %}active{% endif %}">✅ To Do</a>
+    <a href="/timetables" class="dock-item {% if active_page == 'timetables' %}active{% endif %}">🗓️ Table</a>
+  </nav>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("three-bg");
+      if (!canvas || !window.THREE) return;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 8.5;
+
+      const torusKnot = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(1.35, 0.36, 90, 14),
+        new THREE.MeshBasicMaterial({ color: 0x8b5cf6, wireframe: true, transparent: true, opacity: 0.22 })
+      );
+      torusKnot.position.set(-2.9, 1.3, -1.5);
+      scene.add(torusKnot);
+
+      const octa = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.5, 0),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.24 })
+      );
+      octa.position.set(3.0, -1.5, -1.8);
+      scene.add(octa);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        torusKnot.rotation.x += 0.004;
+        torusKnot.rotation.y += 0.006;
+        octa.rotation.x -= 0.004;
+        octa.rotation.z += 0.005;
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    document.querySelectorAll(".card-3d").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        if (window.innerWidth < 768) return;
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(950px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "perspective(950px) rotateX(0deg) rotateY(0deg)";
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
