@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card-3d" style="margin-bottom: 16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h1 style="font-size:1.5rem; letter-spacing:0.04em;">HABIT TRACKER — TO DO LIST</h1>
+        <p style="color:var(--muted); font-size:0.88rem;">
+          Daily (<b>{{ auto_today }}</b>) • Weekly (<b>{{ week_key }}</b>) • Monthly (<b>{{ month_key }}</b>)
+        </p>
+      </div>
+      <div class="date-pill">
+        Overall: {{ todo_stats.overall_done }}/{{ todo_stats.overall_total }} ({{ todo_stats.overall_pct }}%)
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards for Daily, Weekly & Monthly To-Do -->
+  <div class="grid-3" style="margin-bottom: 16px;">
+    <div class="card-3d">
+      <div style="color:var(--muted); font-size:0.8rem; font-weight:700;">DAILY TO-DO STATS</div>
+      <div style="font-size:1.85rem; font-weight:700; color:#22d3ee; margin:4px 0;">{{ todo_stats.daily.pct }}%</div>
+      <div style="color:var(--muted); font-size:0.84rem;">
+        Done: <b>{{ todo_stats.daily.done }}</b> • Pending: <b>{{ todo_stats.daily.pending }}</b> • Total: <b>{{ todo_stats.daily.total }}</b>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.daily.pct }}%;"></div></div>
+    </div>
+
+    <div class="card-3d">
+      <div style="color:var(--muted); font-size:0.8rem; font-weight:700;">WEEKLY TO-DO STATS</div>
+      <div style="font-size:1.85rem; font-weight:700; color:#c4b5fd; margin:4px 0;">{{ todo_stats.weekly.pct }}%</div>
+      <div style="color:var(--muted); font-size:0.84rem;">
+        Done: <b>{{ todo_stats.weekly.done }}</b> • Pending: <b>{{ todo_stats.weekly.pending }}</b> • Total: <b>{{ todo_stats.weekly.total }}</b>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.weekly.pct }}%;"></div></div>
+    </div>
+
+    <div class="card-3d">
+      <div style="color:var(--muted); font-size:0.8rem; font-weight:700;">MONTHLY TO-DO STATS</div>
+      <div style="font-size:1.85rem; font-weight:700; color:#f472b6; margin:4px 0;">{{ todo_stats.monthly.pct }}%</div>
+      <div style="color:var(--muted); font-size:0.84rem;">
+        Done: <b>{{ todo_stats.monthly.done }}</b> • Pending: <b>{{ todo_stats.monthly.pending }}</b> • Total: <b>{{ todo_stats.monthly.total }}</b>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.monthly.pct }}%;"></div></div>
+    </div>
+  </div>
+
+  <!-- Add Task Box -->
+  <div class="card-3d" style="margin-bottom: 16px;">
+    <h2 style="font-size:1.05rem; margin-bottom:10px;">Add New To-Do Task</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <select id="todoScope" style="width:130px;">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+      <input type="text" id="todoEmoji" value="✅" maxlength="8" placeholder="Emoji" style="width:74px; text-align:center; font-size:1.1rem;" />
+      <input type="text" id="todoText" placeholder="Type your task..." style="flex:1; min-width:180px;" />
+      <button class="btn" onclick="addTodo()">+ Add Task</button>
+    </div>
+  </div>
+
+  <!-- 3 Sections: Daily, Weekly, Monthly -->
+  <div class="grid-3">
+    {% for scope, label, accent_col in [
+      ('daily', 'Daily To-Do List', '#22d3ee'),
+      ('weekly', 'Weekly To-Do List', '#c4b5fd'),
+      ('monthly', 'Monthly To-Do List', '#f472b6')
+    ] %}
+    <div class="card-3d">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="font-size:1.08rem; color:{{ accent_col }};">{{ label }}</h2>
+        <span style="font-size:0.82rem; color:var(--muted); font-weight:700;">{{ todo_stats[scope].pct }}%</span>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:9px;">
+        {% for item in todos[scope] %}
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; flex:1;">
+            <input type="checkbox" {% if item.done %}checked{% endif %} onchange="toggleTodo('{{ scope }}', '{{ item.id }}')" style="width:18px; height:18px; accent-color:#8b5cf6;" />
+            <span style="font-size:1.2rem;">{{ item.emoji }}</span>
+            <span style="font-size:0.92rem; font-weight:600; {% if item.done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ item.text }}</span>
+          </label>
+          <button class="btn btn-danger" style="padding:7px 10px; font-size:0.8rem;" onclick="deleteTodo('{{ scope }}', '{{ item.id }}')">✕</button>
+        </div>
+        {% else %}
+        <p style="color:var(--muted); font-size:0.86rem;">No {{ scope }} tasks yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function addTodo() {
+    const scope = document.getElementById("todoScope").value;
+    const emoji = document.getElementById("todoEmoji").value.trim() || "✅";
+    const text = document.getElementById("todoText").value.trim();
+    if (!text) return;
+    const res = await fetch("/api/todo/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope, emoji, text })
+    });
+    if (res.ok) location.reload();
+  }
+
+  async function toggleTodo(scope, id) {
+    const res = await fetch("/api/todo/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope, id })
+    });
+    if (res.ok) location.reload();
+  }
+
+  async function deleteTodo(scope, id) {
+    const res = await fetch("/api/todo/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope, id })
+    });
+    if (res.ok) location.reload();
+  }
+</script>
+{% endblock %}
