@@ -3,9 +3,9 @@
   <div class="card-3d" style="margin-bottom: 16px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
       <div>
-        <h1 style="font-size:1.5rem; letter-spacing:0.04em;">HABIT TRACKER</h1>
+        <h1 style="font-size:1.55rem; letter-spacing:0.05em;">HABIT TRACKER</h1>
         <p style="color:var(--muted); font-size:0.88rem;">
-          Auto Date: <b>{{ auto_today }}</b> • Viewing: <b>{{ selected_date }}</b>
+          Auto Date: <b>{{ auto_today }}</b> • Active Date: <b>{{ selected_date }}</b>
         </p>
       </div>
       <form method="GET" action="/tracker" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -19,12 +19,12 @@
   <div class="grid-2" style="margin-bottom: 16px;">
     <div class="card-3d">
       <div style="color:var(--muted); font-size:0.82rem; font-weight:700;">WEEKLY STATS</div>
-      <div style="font-size:2.1rem; font-weight:700; color:#22d3ee; margin:4px 0 8px;">{{ stats.weekly_avg }}%</div>
+      <div style="font-size:2.15rem; font-weight:700; color:#22d3ee; margin:4px 0 8px;">{{ stats.weekly_avg }}%</div>
       <canvas id="weeklyChart" height="145"></canvas>
     </div>
     <div class="card-3d">
       <div style="color:var(--muted); font-size:0.82rem; font-weight:700;">MONTHLY STATS ({{ current_month }})</div>
-      <div style="font-size:2.1rem; font-weight:700; color:#c4b5fd; margin:4px 0 8px;">{{ stats.monthly_avg }}%</div>
+      <div style="font-size:2.15rem; font-weight:700; color:#c4b5fd; margin:4px 0 8px;">{{ stats.monthly_avg }}%</div>
       <canvas id="monthlyChart" height="145"></canvas>
     </div>
   </div>
@@ -33,7 +33,7 @@
     <h2 style="font-size:1.05rem; margin-bottom:10px;">Add Habit + Emoji</h2>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <input type="text" id="habitEmoji" value="🔥" maxlength="8" placeholder="Emoji" style="width:78px; text-align:center; font-size:1.1rem;" />
-      <select onchange="document.getElementById('habitEmoji').value = this.value" style="width:86px;">
+      <select onchange="document.getElementById('habitEmoji').value = this.value" style="width:88px;">
         <option value="🔥">🔥 Pick</option>
         <option value="📚">📚</option>
         <option value="💪">💪</option>
@@ -49,16 +49,17 @@
   </div>
 
   <div class="card-3d">
-    <h2 style="font-size:1.05rem; margin-bottom:12px;">Checklist ({{ selected_date }})</h2>
+    <h2 style="font-size:1.05rem; margin-bottom:12px;">Habits Checklist ({{ selected_date }})</h2>
     <div style="display:flex; flex-direction:column; gap:10px;">
       {% for h in habits %}
       {% set is_done = selected_date in h.completed_dates %}
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-radius:14px; background:rgba(7,11,23,0.72); border:1px solid var(--border);">
-        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;">
-          <input type="checkbox" {% if is_done %}checked{% endif %} onchange="toggleHabit('{{ h.id }}')" style="width:20px; height:20px; accent-color:#8b5cf6;" />
-          <span style="font-size:1.35rem;">{{ h.emoji }}</span>
-          <span style="font-weight:600; {% if is_done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ h.name }}</span>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-radius:14px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
+        <label style="display:flex; align-items:center; gap:11px; cursor:pointer; flex:1; min-width:0;">
+          <input type="checkbox" {% if is_done %}checked{% endif %} onchange="toggleHabit('{{ h.id }}')" style="width:20px; height:20px; accent-color:#8b5cf6; flex-shrink:0;" />
+          <span style="font-size:1.35rem; flex-shrink:0;">{{ h.emoji }}</span>
+          <span style="font-weight:600; word-break:break-word; {% if is_done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ h.name }}</span>
         </label>
+        <span class="streak-pill">🔥 {{ h.streak }}d</span>
         <button class="btn btn-danger" onclick="deleteHabit('{{ h.id }}')">Remove</button>
       </div>
       {% else %}
@@ -78,7 +79,7 @@
       labels: {{ stats.week_labels | tojson }},
       datasets: [{
         data: {{ stats.week_values | tojson }},
-        backgroundColor: "rgba(34, 211, 238, 0.7)",
+        backgroundColor: "rgba(34, 211, 238, 0.72)",
         borderRadius: 6
       }]
     },
