@@ -5,13 +5,17 @@ import os
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 app = Flask(__name__)
-app.secret_key = "habit_tracker_3d_panel_secret"
+app.secret_key = os.environ.get("SECRET_KEY", "habit_tracker_personal_3d_secret")
 
 DATA_FILE = "habit_data.json"
 
 
 def today_str():
     return datetime.date.today().isoformat()
+
+
+def now_time_str():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
 def current_ym():
@@ -26,6 +30,15 @@ def current_week_key(d_iso=None):
         d = datetime.date.today()
     iso_year, iso_week, _ = d.isocalendar()
     return f"{iso_year:04d}-W{iso_week:02d}"
+
+
+def format_duration(seconds):
+    sec = max(0, int(seconds or 0))
+    hrs = sec // 3600
+    mins = (sec % 3600) // 60
+    if hrs > 0:
+        return f"{hrs}h {mins}m"
+    return f"{mins}m"
 
 
 def calc_streak(completed_dates, ref_date_str):
@@ -75,6 +88,101 @@ def default_data():
                 ],
             }
         ],
+        "focus": {
+            "tags": [
+                {"name": "Study", "color": "#facc15"},
+                {"name": "Work", "color": "#3b82f6"},
+                {"name": "Untagged", "color": "#9ca3af"},
+            ],
+            "active_tag": "Study",
+            "session_label": "Night Study",
+            "daily_sec": {t_str: 0},
+            "weekly_sec": {wk: 0},
+            "monthly_sec": {ym: 0},
+            "logs": [],
+        },
+    }
+
+
+def sanitize_data(raw):
+    base = default_data()
+    if not isinstance(raw, dict):
+        return base
+
+    # Support previous multi-user store format if migrating
+    if "workspaces" in raw and isinstance(raw["workspaces"], dict) and raw["workspaces"]:
+        first_ws = next(iter(raw["workspaces"].values()))
+        if isinstance(first_ws, dict):
+            raw = first_ws
+
+    habits = raw.get("habits") if isinstance(raw.get("habits"), list) else base["habits"]
+    clean_habits = []
+    for idx, h in enumerate(habits):
+        if isinstance(h, dict):
+            clean_habits.append({
+                "id": str(h.get("id") or f"h_{idx}"),
+                "name": str(h.get("name") or "Habit"),
+                "emoji": str(h.get("emoji") or "🔥"),
+                "completed_dates": list(h.get("completed_dates") or []),
+            })
+
+    todos_raw = raw.get("todos") if isinstance(raw.get("todos"), dict) else base["todos"]
+    clean_todos = {}
+    for scope in ("daily", "weekly", "monthly"):
+        items = todos_raw.get(scope) if isinstance(todos_raw.get(scope), list) else []
+        scope_list = []
+        for idx, item in enumerate(items):
+            if isinstance(item, dict):
+                prio = item.get("priority") or "Medium"
+                if prio not in ("High", "Medium", "Low"):
+                    prio = "Medium"
+                scope_list.append({
+                    "id": str(item.get("id") or f"t_{scope}_{idx}"),
+                    "text": str(item.get("text") or "Task"),
+                    "emoji": str(item.get("emoji") or "✅"),
+                    "priority": prio,
+                    "done": bool(item.get("done", False)),
+                    "period_key": str(item.get("period_key") or ""),
+                })
+        clean_todos[scope] = scope_list
+
+    tt_raw = raw.get("timetables") if isinstance(raw.get("timetables"), list) else base["timetables"]
+    clean_tt = []
+    for idx, t in enumerate(tt_raw):
+        if isinstance(t, dict):
+            slots_raw = t.get("slots") if isinstance(t.get("slots"), list) else []
+            clean_slots = []
+            for s_idx, s in enumerate(slots_raw):
+                if isinstance(s, dict):
+                    clean_slots.append({
+                        "id": str(s.get("id") or f"s_{idx}_{s_idx}"),
+                        "time": str(s.get("time") or ""),
+                        "subject": str(s.get("subject") or ""),
+                        "note": str(s.get("note") or ""),
+                    })
+            clean_tt.append({
+                "id": str(t.get("id") or f"tt_{idx}"),
+                "title": str(t.get("title") or "Custom Timetable"),
+                "slots": clean_slots,
+            })
+
+    focus_raw = raw.get("focus") if isinstance(raw.get("focus"), dict) else {}
+    tags = focus_raw.get("tags") if isinstance(focus_raw.get("tags"), list) and focus_raw.get("tags") else base["focus"]["tags"]
+    clean_focus = {
+        "tags": tags,
+        "active_tag": str(focus_raw.get("active_tag") or "Study"),
+        "session_label": str(focus_raw.get("session_label") or "Night Study"),
+        "daily_sec": dict(focus_raw.get("daily_sec") or {}),
+        "weekly_sec": dict(focus_raw.get("weekly_sec") or {}),
+        "monthly_sec": dict(focus_raw.get("monthly_sec") or {}),
+        "logs": list(focus_raw.get("logs") or []),
+    }
+
+    return {
+        "habits": clean_habits,
+        "todos": clean_todos,
+        "timetables": clean_tt,
+        "focus": clean_focus,
     }
 
 
@@ -85,20 +193,10 @@ def load_data():
         return data
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if "habits" not in data or not isinstance(data["habits"], list):
-            data["habits"] = []
-        if "todos" not in data or not isinstance(data["todos"], dict):
-            data["todos"] = {"daily": [], "weekly": [], "monthly": []}
-        for k in ("daily", "weekly", "monthly"):
-            if k not in data["todos"] or not isinstance(data["todos"][k], list):
-                data["todos"][k] = []
-            for item in data["todos"][k]:
-                if "priority" not in item:
-                    item["priority"] = "Medium"
-        if "timetables" not in data or not isinstance(data["timetables"], list):
-            data["timetables"] = []
-        return data
+            raw = json.load(f)
+        clean = sanitize_data(raw)
+        save_data(clean)
+        return clean
     except Exception:
         data = default_data()
         save_data(data)
@@ -108,6 +206,44 @@ def load_data():
 def save_data(data):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def get_focus_summary(data):
+    focus = data.get("focus") or {}
+    t_str = today_str()
+    wk = current_week_key(t_str)
+    ym = current_ym()
+
+    d_sec = int((focus.get("daily_sec") or {}).get(t_str, 0))
+    w_sec = int((focus.get("weekly_sec") or {}).get(wk, 0))
+    m_sec = int((focus.get("monthly_sec") or {}).get(ym, 0))
+
+    return {
+        "daily_sec": d_sec,
+        "weekly_sec": w_sec,
+        "monthly_sec": m_sec,
+        "daily_fmt": format_duration(d_sec),
+        "weekly_fmt": format_duration(w_sec),
+        "monthly_fmt": format_duration(m_sec),
+        "active_tag": focus.get("active_tag", "Study"),
+        "session_label": focus.get("session_label", "Night Study"),
+        "tags": focus.get("tags", []),
+    }
+
+
+def add_focus_seconds(data, delta_sec):
+    focus = data.setdefault("focus", {})
+    t_str = today_str()
+    wk = current_week_key(t_str)
+    ym = current_ym()
+
+    d_map = focus.setdefault("daily_sec", {})
+    w_map = focus.setdefault("weekly_sec", {})
+    m_map = focus.setdefault("monthly_sec", {})
+
+    d_map[t_str] = max(0, int(d_map.get(t_str, 0)) + delta_sec)
+    w_map[wk] = max(0, int(w_map.get(wk, 0)) + delta_sec)
+    m_map[ym] = max(0, int(m_map.get(ym, 0)) + delta_sec)
 
 
 def compute_habit_stats(habits, ym_str, selected_date_str):
@@ -219,6 +355,7 @@ def tracker():
         selected_date=selected_date,
         habits=enriched_habits,
         stats=stats,
+        focus_summary=get_focus_summary(data),
     )
 
 
@@ -236,6 +373,7 @@ def todos():
         month_key=current_ym(),
         todos=data["todos"],
         todo_stats=todo_stats,
+        focus_summary=get_focus_summary(data),
     )
 
 
@@ -247,8 +385,56 @@ def timetables():
         page_title="HABIT TRACKER — TIME TABLE",
         active_page="timetables",
         auto_today=today_str(),
-        timetables=data["timetables"],
+        timetables=data.get("timetables", []),
+        focus_summary=get_focus_summary(data),
     )
+
+
+@app.route("/api/focus/log", methods=["POST"])
+def api_focus_log():
+    body = request.get_json(silent=True) or {}
+    seconds = int(body.get("seconds") or 0)
+    tag = (body.get("tag") or "Study").strip() or "Study"
+    session_label = (body.get("session_label") or "Night Study").strip() or "Night Study"
+
+    if seconds < 1 or seconds > 86400:
+        return jsonify({"ok": False, "error": "Invalid duration"}), 400
+
+    data = load_data()
+    focus = data.setdefault("focus", {})
+    focus["active_tag"] = tag
+    focus["session_label"] = session_label
+
+    add_focus_seconds(data, seconds)
+    logs = focus.setdefault("logs", [])
+    logs.append({
+        "id": f"fl_{int(datetime.datetime.now().timestamp() * 1000)}",
+        "tag": tag,
+        "label": session_label,
+        "seconds": seconds,
+        "created_at": now_time_str(),
+    })
+    focus["logs"] = logs[-50:]
+    save_data(data)
+    return jsonify({"ok": True, "focus_summary": get_focus_summary(data)})
+
+
+@app.route("/api/focus/tag/add", methods=["POST"])
+def api_focus_add_tag():
+    body = request.get_json(silent=True) or {}
+    name = (body.get("name") or "").strip()
+    color = (body.get("color") or "#22d3ee").strip() or "#22d3ee"
+    if not name:
+        return jsonify({"ok": False, "error": "Tag name required"}), 400
+
+    data = load_data()
+    focus = data.setdefault("focus", {})
+    tags = focus.setdefault("tags", [])
+    if not any(t.get("name", "").lower() == name.lower() for t in tags):
+        tags.append({"name": name, "color": color})
+    focus["active_tag"] = name
+    save_data(data)
+    return jsonify({"ok": True, "tags": tags, "active_tag": name})
 
 
 @app.route("/api/habit/add", methods=["POST"])
