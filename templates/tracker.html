@@ -1,38 +1,76 @@
 {% extends "base.html" %}
 {% block content %}
+  <style>
+    .habit-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .habit-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .habit-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      line-height: 1.3;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .habit-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 30px;
+    }
+    @media (min-width: 640px) {
+      .habit-item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .habit-actions {
+        padding-left: 0;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+
   <div class="card-3d" style="margin-bottom: 16px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
       <div>
-        <h1 style="font-size:1.55rem; letter-spacing:0.05em;">HABIT TRACKER</h1>
-        <p style="color:var(--muted); font-size:0.88rem;">
-          Auto Date: <b>{{ auto_today }}</b> • Active Date: <b>{{ selected_date }}</b>
+        <h1 style="font-size:1.45rem; letter-spacing:0.04em;">HABIT TRACKER</h1>
+        <p style="color:var(--muted); font-size:0.86rem;">
+          Auto Date: <b>{{ auto_today }}</b> • Selected: <b>{{ selected_date }}</b>
         </p>
       </div>
-      <form method="GET" action="/tracker" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input type="month" name="month" value="{{ current_month }}" onchange="this.form.submit()" />
-        <input type="date" name="date" value="{{ selected_date }}" onchange="this.form.submit()" />
-        <a href="/tracker" class="nav-btn active">Today</a>
-      </form>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="togglePanel('addHabitPanel')">+ Add Habit</button>
+        <button class="btn btn-ghost" onclick="togglePanel('statsPanel')">📊 Stats & Charts</button>
+      </div>
     </div>
+
+    <form method="GET" action="/tracker" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input type="month" name="month" value="{{ current_month }}" onchange="this.form.submit()" />
+      <input type="date" name="date" value="{{ selected_date }}" onchange="this.form.submit()" />
+      <a href="/tracker" class="nav-btn active">Today</a>
+    </form>
   </div>
 
-  <div class="grid-2" style="margin-bottom: 16px;">
-    <div class="card-3d">
-      <div style="color:var(--muted); font-size:0.82rem; font-weight:700;">WEEKLY STATS</div>
-      <div style="font-size:2.15rem; font-weight:700; color:#22d3ee; margin:4px 0 8px;">{{ stats.weekly_avg }}%</div>
-      <canvas id="weeklyChart" height="145"></canvas>
+  <div id="addHabitPanel" class="card-3d panel-drawer open">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="font-size:1.05rem;">Add Habit + Emoji</h2>
+      <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.78rem;" onclick="togglePanel('addHabitPanel')">Hide</button>
     </div>
-    <div class="card-3d">
-      <div style="color:var(--muted); font-size:0.82rem; font-weight:700;">MONTHLY STATS ({{ current_month }})</div>
-      <div style="font-size:2.15rem; font-weight:700; color:#c4b5fd; margin:4px 0 8px;">{{ stats.monthly_avg }}%</div>
-      <canvas id="monthlyChart" height="145"></canvas>
-    </div>
-  </div>
-
-  <div class="card-3d" style="margin-bottom: 16px;">
-    <h2 style="font-size:1.05rem; margin-bottom:10px;">Add Habit + Emoji</h2>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input type="text" id="habitEmoji" value="🔥" maxlength="8" placeholder="Emoji" style="width:78px; text-align:center; font-size:1.1rem;" />
+      <input type="text" id="habitEmoji" value="🔥" maxlength="8" placeholder="Emoji" style="width:74px; text-align:center; font-size:1.1rem;" />
       <select onchange="document.getElementById('habitEmoji').value = this.value" style="width:88px;">
         <option value="🔥">🔥 Pick</option>
         <option value="📚">📚</option>
@@ -44,7 +82,22 @@
         <option value="🎯">🎯</option>
       </select>
       <input type="text" id="habitName" placeholder="Type habit name..." style="flex:1; min-width:170px;" />
-      <button class="btn" onclick="addHabit()">+ Add</button>
+      <button class="btn" onclick="addHabit()">Save Habit</button>
+    </div>
+  </div>
+
+  <div id="statsPanel" class="panel-drawer open">
+    <div class="grid-2">
+      <div class="card-3d">
+        <div style="color:var(--muted); font-size:0.8rem; font-weight:700;">WEEKLY STATS</div>
+        <div style="font-size:2rem; font-weight:700; color:#22d3ee; margin:4px 0 8px;">{{ stats.weekly_avg }}%</div>
+        <canvas id="weeklyChart" height="140"></canvas>
+      </div>
+      <div class="card-3d">
+        <div style="color:var(--muted); font-size:0.8rem; font-weight:700;">MONTHLY STATS ({{ current_month }})</div>
+        <div style="font-size:2rem; font-weight:700; color:#c4b5fd; margin:4px 0 8px;">{{ stats.monthly_avg }}%</div>
+        <canvas id="monthlyChart" height="140"></canvas>
+      </div>
     </div>
   </div>
 
@@ -53,17 +106,19 @@
     <div style="display:flex; flex-direction:column; gap:10px;">
       {% for h in habits %}
       {% set is_done = selected_date in h.completed_dates %}
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-radius:14px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
-        <label style="display:flex; align-items:center; gap:11px; cursor:pointer; flex:1; min-width:0;">
+      <div class="habit-item">
+        <label class="habit-top">
           <input type="checkbox" {% if is_done %}checked{% endif %} onchange="toggleHabit('{{ h.id }}')" style="width:20px; height:20px; accent-color:#8b5cf6; flex-shrink:0;" />
-          <span style="font-size:1.35rem; flex-shrink:0;">{{ h.emoji }}</span>
-          <span style="font-weight:600; word-break:break-word; {% if is_done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ h.name }}</span>
+          <span style="font-size:1.3rem; flex-shrink:0;">{{ h.emoji }}</span>
+          <span class="habit-title" style="{% if is_done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ h.name }}</span>
         </label>
-        <span class="streak-pill">🔥 {{ h.streak }}d</span>
-        <button class="btn btn-danger" onclick="deleteHabit('{{ h.id }}')">Remove</button>
+        <div class="habit-actions">
+          <span class="streak-pill">🔥 {{ h.streak }}d</span>
+          <button class="btn btn-danger" style="padding:7px 12px; font-size:0.82rem;" onclick="deleteHabit('{{ h.id }}')">Remove</button>
+        </div>
       </div>
       {% else %}
-      <p style="color:var(--muted);">No habits added yet.</p>
+      <p style="color:var(--muted);">No habits added yet. Click "+ Add Habit" above.</p>
       {% endfor %}
     </div>
   </div>
