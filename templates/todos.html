@@ -6,7 +6,7 @@
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 999px;
-      letter-spacing: 0.03em;
+      white-space: nowrap;
     }
     .prio-High {
       background: rgba(239, 68, 68, 0.2);
@@ -24,7 +24,7 @@
       border: 1px solid rgba(16, 185, 129, 0.4);
     }
     .chip-btn {
-      background: rgba(9, 13, 26, 0.8);
+      background: rgba(9, 13, 26, 0.85);
       color: var(--muted);
       border: 1px solid var(--border);
       padding: 7px 12px;
@@ -38,80 +38,66 @@
       background: rgba(139, 92, 246, 0.28);
       border-color: rgba(196, 181, 253, 0.45);
     }
+    .todo-card {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .todo-text {
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .todo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 28px;
+    }
   </style>
 
   <div class="card-3d" style="margin-bottom: 16px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
       <div>
-        <h1 style="font-size:1.55rem; letter-spacing:0.05em;">HABIT TRACKER — TO DO LIST</h1>
-        <p style="color:var(--muted); font-size:0.88rem;">
+        <h1 style="font-size:1.45rem; letter-spacing:0.04em;">HABIT TRACKER — TO DO LIST</h1>
+        <p style="color:var(--muted); font-size:0.86rem;">
           Day: <b>{{ auto_today }}</b> • Week: <b>{{ week_key }}</b> • Month: <b>{{ month_key }}</b>
         </p>
       </div>
-      <div class="date-pill">
-        Done {{ todo_stats.overall_done }}/{{ todo_stats.overall_total }} • Pending {{ todo_stats.overall_pending }} ({{ todo_stats.overall_pct }}%)
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn" onclick="togglePanel('addTodoPanel')">+ New Task</button>
+        <button class="btn btn-ghost" onclick="togglePanel('todoStatsPanel')">📊 Stats</button>
+        <div class="date-pill" style="cursor:default;">{{ todo_stats.overall_done }}/{{ todo_stats.overall_total }} ({{ todo_stats.overall_pct }}%)</div>
       </div>
     </div>
   </div>
 
-  <div class="grid-2" style="margin-bottom: 16px;">
-    <div style="display:flex; flex-direction:column; gap:12px;">
-      <div class="card-3d" style="padding:14px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8rem; font-weight:700; color:#22d3ee;">DAILY TO-DO</span>
-          <span style="font-size:1.25rem; font-weight:700; color:#22d3ee;">{{ todo_stats.daily.pct }}%</span>
-        </div>
-        <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">
-          {{ todo_stats.daily.done }} done • {{ todo_stats.daily.pending }} pending • {{ todo_stats.daily.total }} total
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.daily.pct }}%;"></div></div>
-      </div>
-
-      <div class="card-3d" style="padding:14px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8rem; font-weight:700; color:#c4b5fd;">WEEKLY TO-DO</span>
-          <span style="font-size:1.25rem; font-weight:700; color:#c4b5fd;">{{ todo_stats.weekly.pct }}%</span>
-        </div>
-        <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">
-          {{ todo_stats.weekly.done }} done • {{ todo_stats.weekly.pending }} pending • {{ todo_stats.weekly.total }} total
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.weekly.pct }}%;"></div></div>
-      </div>
-
-      <div class="card-3d" style="padding:14px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8rem; font-weight:700; color:#f472b6;">MONTHLY TO-DO</span>
-          <span style="font-size:1.25rem; font-weight:700; color:#f472b6;">{{ todo_stats.monthly.pct }}%</span>
-        </div>
-        <div style="color:var(--muted); font-size:0.82rem; margin-top:4px;">
-          {{ todo_stats.monthly.done }} done • {{ todo_stats.monthly.pending }} pending • {{ todo_stats.monthly.total }} total
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.monthly.pct }}%;"></div></div>
-      </div>
+  <div id="addTodoPanel" class="card-3d panel-drawer open">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="font-size:1.05rem;">Add Task & Filter</h2>
+      <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.78rem;" onclick="togglePanel('addTodoPanel')">Hide</button>
     </div>
-
-    <div class="card-3d" style="display:flex; flex-direction:column; justify-content:center;">
-      <div style="color:var(--muted); font-size:0.82rem; font-weight:700; margin-bottom:8px;">COMPLETION RATE BY SCOPE (%)</div>
-      <canvas id="todoScopeChart" height="190"></canvas>
-    </div>
-  </div>
-
-  <div class="card-3d" style="margin-bottom: 16px;">
-    <h2 style="font-size:1.05rem; margin-bottom:10px;">Add New To-Do</h2>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-      <select id="todoScope" style="width:125px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <select id="todoScope" style="width:122px;">
         <option value="daily">Daily</option>
         <option value="weekly">Weekly</option>
         <option value="monthly">Monthly</option>
       </select>
-      <select id="todoPriority" style="width:125px;">
+      <select id="todoPriority" style="width:122px;">
         <option value="High">High</option>
         <option value="Medium" selected>Medium</option>
         <option value="Low">Low</option>
       </select>
       <input type="text" id="todoEmoji" value="✅" maxlength="8" placeholder="Emoji" style="width:72px; text-align:center; font-size:1.1rem;" />
-      <input type="text" id="todoText" placeholder="What needs to get done..." style="flex:1; min-width:170px;" />
-      <button class="btn" onclick="addTodo()">+ Add</button>
+      <input type="text" id="todoText" placeholder="Type task..." style="flex:1; min-width:170px;" />
+      <button class="btn" onclick="addTodo()">Add Task</button>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid var(--border);">
@@ -120,7 +106,51 @@
         <button class="chip-btn" id="flt_pending" onclick="setFilter('pending')">Pending</button>
         <button class="chip-btn" id="flt_done" onclick="setFilter('done')">Completed</button>
       </div>
-      <input type="text" id="todoSearch" oninput="applyFilters()" placeholder="Search tasks..." style="min-width:180px; padding:8px 12px; font-size:0.85rem;" />
+      <input type="text" id="todoSearch" oninput="applyFilters()" placeholder="Search tasks..." style="min-width:170px; padding:8px 12px; font-size:0.85rem;" />
+    </div>
+  </div>
+
+  <div id="todoStatsPanel" class="panel-drawer open">
+    <div class="grid-2">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card-3d" style="padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:0.8rem; font-weight:700; color:#22d3ee;">DAILY TO-DO</span>
+            <span style="font-weight:700; color:#22d3ee;">{{ todo_stats.daily.pct }}%</span>
+          </div>
+          <div style="color:var(--muted); font-size:0.82rem; margin-top:3px;">
+            {{ todo_stats.daily.done }} done • {{ todo_stats.daily.pending }} pending • {{ todo_stats.daily.total }} total
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.daily.pct }}%;"></div></div>
+        </div>
+
+        <div class="card-3d" style="padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:0.8rem; font-weight:700; color:#c4b5fd;">WEEKLY TO-DO</span>
+            <span style="font-weight:700; color:#c4b5fd;">{{ todo_stats.weekly.pct }}%</span>
+          </div>
+          <div style="color:var(--muted); font-size:0.82rem; margin-top:3px;">
+            {{ todo_stats.weekly.done }} done • {{ todo_stats.weekly.pending }} pending • {{ todo_stats.weekly.total }} total
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.weekly.pct }}%;"></div></div>
+        </div>
+
+        <div class="card-3d" style="padding:13px 15px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:0.8rem; font-weight:700; color:#f472b6;">MONTHLY TO-DO</span>
+            <span style="font-weight:700; color:#f472b6;">{{ todo_stats.monthly.pct }}%</span>
+          </div>
+          <div style="color:var(--muted); font-size:0.82rem; margin-top:3px;">
+            {{ todo_stats.monthly.done }} done • {{ todo_stats.monthly.pending }} pending • {{ todo_stats.monthly.total }} total
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width: {{ todo_stats.monthly.pct }}%;"></div></div>
+        </div>
+      </div>
+
+      <div class="card-3d" style="display:flex; flex-direction:column; justify-content:center;">
+        <div style="color:var(--muted); font-size:0.8rem; font-weight:700; margin-bottom:8px;">COMPLETION RATE (%)</div>
+        <canvas id="todoScopeChart" height="175"></canvas>
+      </div>
     </div>
   </div>
 
@@ -132,24 +162,25 @@
     ] %}
     <div class="card-3d">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-        <h2 style="font-size:1.08rem; color:{{ accent_col }};">{{ label }}</h2>
-        <button class="btn btn-danger" style="padding:5px 9px; font-size:0.75rem;" onclick="clearDone('{{ scope }}')">Clear Done</button>
+        <h2 style="font-size:1.06rem; color:{{ accent_col }};">{{ label }}</h2>
+        <button class="btn btn-danger" style="padding:5px 10px; font-size:0.75rem;" onclick="clearDone('{{ scope }}')">Clear Done</button>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:9px;">
-        {% for item in todos[scope] %}
+        {% for item in (todos[scope] or []) %}
         {% set prio = item.priority or 'Medium' %}
-        <div class="todo-row"
+        <div class="todo-card todo-row"
              data-done="{{ '1' if item.done else '0' }}"
-             data-text="{{ (item.text ~ ' ' ~ prio)|lower }}"
-             style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
-          <label style="display:flex; align-items:center; gap:9px; cursor:pointer; flex:1; min-width:0;">
+             data-text="{{ (item.text ~ ' ' ~ prio)|lower }}">
+          <label style="display:flex; align-items:center; gap:9px; cursor:pointer;">
             <input type="checkbox" {% if item.done %}checked{% endif %} onchange="toggleTodo('{{ scope }}', '{{ item.id }}')" style="width:18px; height:18px; accent-color:#8b5cf6; flex-shrink:0;" />
             <span style="font-size:1.15rem; flex-shrink:0;">{{ item.emoji }}</span>
-            <span style="font-size:0.9rem; font-weight:600; word-break:break-word; {% if item.done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ item.text }}</span>
+            <span class="todo-text" style="{% if item.done %}text-decoration:line-through; color:var(--muted);{% endif %}">{{ item.text }}</span>
           </label>
-          <span class="prio-badge prio-{{ prio }}" style="flex-shrink:0;">{{ prio }}</span>
-          <button class="btn btn-danger" style="padding:6px 9px; font-size:0.78rem; flex-shrink:0;" onclick="deleteTodo('{{ scope }}', '{{ item.id }}')">✕</button>
+          <div class="todo-foot">
+            <span class="prio-badge prio-{{ prio }}">{{ prio }}</span>
+            <button class="btn btn-danger" style="padding:5px 10px; font-size:0.76rem;" onclick="deleteTodo('{{ scope }}', '{{ item.id }}')">Remove</button>
+          </div>
         </div>
         {% else %}
         <p style="color:var(--muted); font-size:0.86rem;">No {{ scope }} tasks yet.</p>
@@ -169,7 +200,6 @@
     data: {
       labels: ["Daily", "Weekly", "Monthly"],
       datasets: [{
-        label: "Completion %",
         data: [{{ todo_stats.daily.pct }}, {{ todo_stats.weekly.pct }}, {{ todo_stats.monthly.pct }}],
         backgroundColor: ["rgba(34, 211, 238, 0.72)", "rgba(196, 181, 253, 0.72)", "rgba(244, 114, 182, 0.72)"],
         borderRadius: 8
