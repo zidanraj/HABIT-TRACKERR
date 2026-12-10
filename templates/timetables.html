@@ -1,40 +1,53 @@
 {% extends "base.html" %}
 {% block content %}
   <div class="card-3d" style="margin-bottom: 16px;">
-    <h1 style="font-size:1.55rem; letter-spacing:0.05em; margin-bottom:10px;">HABIT TRACKER — TIME TABLE</h1>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h1 style="font-size:1.45rem; letter-spacing:0.04em;">HABIT TRACKER — TIME TABLE</h1>
+        <p style="color:var(--muted); font-size:0.86rem;">Create custom timetables and manage slots anytime</p>
+      </div>
+      <button class="btn" onclick="togglePanel('newTtPanel')">+ New Timetable</button>
+    </div>
+  </div>
+
+  <div id="newTtPanel" class="card-3d panel-drawer open">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="font-size:1.05rem;">Create Timetable</h2>
+      <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.78rem;" onclick="togglePanel('newTtPanel')">Hide</button>
+    </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input type="text" id="newTtTitle" placeholder="Create timetable title (e.g. Exam Prep, Weekday)..." style="flex:1; min-width:200px;" />
-      <button class="btn" onclick="createTimetable()">+ Create Timetable</button>
+      <input type="text" id="newTtTitle" placeholder="Timetable title (e.g. Exam Routine, Weekday)..." style="flex:1; min-width:200px;" />
+      <button class="btn" onclick="createTimetable()">Create</button>
     </div>
   </div>
 
   <div class="grid-2">
-    {% for tt in timetables %}
+    {% for tt in (timetables or []) %}
     <div class="card-3d">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
-        <h2 style="font-size:1.1rem; color:#22d3ee;">{{ tt.title }}</h2>
-        <button class="btn btn-danger" onclick="deleteTimetable('{{ tt.id }}')">Remove Table</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <h2 style="font-size:1.1rem; color:#22d3ee; overflow-wrap:normal; word-break:normal;">{{ tt.title or "Custom Timetable" }}</h2>
+        <button class="btn btn-danger" style="padding:7px 11px; font-size:0.8rem;" onclick="deleteTimetable('{{ tt.id }}')">Remove Table</button>
       </div>
 
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
-        <input type="text" id="time_{{ tt.id }}" placeholder="Time (e.g. 08:00 - 09:30)" style="width:145px;" />
+        <input type="text" id="time_{{ tt.id }}" placeholder="Time (07:00 - 08:30)" style="width:140px;" />
         <input type="text" id="subj_{{ tt.id }}" placeholder="Subject / Block" style="flex:1; min-width:130px;" />
         <input type="text" id="note_{{ tt.id }}" placeholder="Note" style="flex:1; min-width:110px;" />
-        <button class="btn" onclick="addSlot('{{ tt.id }}')">Add</button>
+        <button class="btn" onclick="addSlot('{{ tt.id }}')">Add Slot</button>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:8px;">
-        {% for slot in tt.slots %}
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(7,11,23,0.75); border:1px solid var(--border);">
-          <div>
-            <div style="font-weight:700; font-size:0.95rem;">
+        {% for slot in (tt.slots or []) %}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background:rgba(7,11,23,0.78); border:1px solid var(--border); flex-wrap:wrap;">
+          <div style="flex:1; min-width:170px;">
+            <div style="font-weight:700; font-size:0.94rem; overflow-wrap:normal; word-break:normal;">
               {{ slot.subject }} <span style="color:#c4b5fd; font-weight:500;">({{ slot.time }})</span>
             </div>
             {% if slot.note %}
-            <div style="color:var(--muted); font-size:0.82rem;">{{ slot.note }}</div>
+            <div style="color:var(--muted); font-size:0.82rem; margin-top:2px; overflow-wrap:normal; word-break:normal;">{{ slot.note }}</div>
             {% endif %}
           </div>
-          <button class="btn btn-danger" onclick="deleteSlot('{{ tt.id }}', '{{ slot.id }}')">Remove</button>
+          <button class="btn btn-danger" style="padding:6px 10px; font-size:0.78rem;" onclick="deleteSlot('{{ tt.id }}', '{{ slot.id }}')">Remove</button>
         </div>
         {% else %}
         <p style="color:var(--muted); font-size:0.88rem;">No slots yet.</p>
@@ -43,7 +56,7 @@
     </div>
     {% else %}
     <div class="card-3d">
-      <p style="color:var(--muted);">No timetables yet. Add one above.</p>
+      <p style="color:var(--muted);">No timetables yet. Click "+ New Timetable" above.</p>
     </div>
     {% endfor %}
   </div>
